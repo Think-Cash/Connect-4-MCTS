@@ -22,7 +22,7 @@ size = Vector2(3, 3)
 script = ExtResource("1_lgr22")
 coin_scene = ExtResource("6_3dxm6")
 player = NodePath("Player")
-AI = NodePath("Falling coin cpp")
+AI = NodePath("GDExample")
 
 [node name="Falling coin cpp" type="Sprite2D" parent="." unique_id=579185184]
 texture_filter = 1
@@ -117,3 +117,8 @@ shape = SubResource("RectangleShape2D_3qnfo")
 
 [node name="Timer" type="Timer" parent="." unique_id=1424112376]
 one_shot = true
+
+[node name="GDExample" type="GDExample" parent="." unique_id=1341398734]
+randomMoves = false
+position = Vector2(500, 0)
+texture = ExtResource("3_r0du0")

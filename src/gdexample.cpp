@@ -9,13 +9,17 @@ void GDExample::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("AIMove", "board"), &GDExample::AIMove);
 	ClassDB::bind_method(D_METHOD("WinCheck", "board", "slot"), &GDExample::WinCheck);
 	ClassDB::bind_method(D_METHOD("set_speed", "p_speed"), &GDExample::set_speed);
+	ClassDB::bind_method(D_METHOD("set_random_bool", "p_random_bool"), &GDExample::set_random_bool);
+	ClassDB::bind_method(D_METHOD("get_random_bool"), &GDExample::get_random_bool);
 
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "speed", PROPERTY_HINT_RANGE, "0,1000,0.01"), "set_speed", "get_speed");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "randomMoves"), "set_random_bool", "get_random_bool");
 }
 
 GDExample::GDExample() {
 	// Initialize any variables here.
 	time_passed = 0.0;
+	reasoner.Init(1);
 }
 
 GDExample::~GDExample() {
@@ -37,9 +41,17 @@ void GDExample::set_speed(const double p_speed) {
 double GDExample::get_speed() const {
 	return speed;
 }
+void GDExample::set_random_bool(const bool p_random_bool) {
+	randomMoves = p_random_bool;
+}
+
+bool GDExample::get_random_bool() const {
+	return randomMoves;
+}
 
 int GDExample::AIMove(Array board) {
 	int slot = 0;
+	if (randomMoves) {
 	std::random_device rand;
 	std::mt19937 mt(rand());
 	std::uniform_int_distribution<int> dist(0, 6);
@@ -52,6 +64,13 @@ int GDExample::AIMove(Array board) {
 		//print_line("top space is " + String(top_space) + " slot is " + String::num_int64(slot));
 	}
 	while (int(top_space) != 0);//then cast it and hope for the best
+	}
+	else {
+		print_line("AI move active! Thinking...");
+		slot = reasoner.Think();
+		if (slot == -101)
+			godot::print_line("ERROR no child found for highest child in MCTS_Reasoner::Think()");
+	}
 		
 	return slot;
 }
@@ -77,12 +96,15 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 			return false;
 		}
 	}
+	//Since move is valid, commit to board:
+	reasoner.ApplyAction(slot, player);
+	
 	//Check if horizontal win
 	Variant check_slot;
 	int left_matches = 0;
 	int right_matches = 0;
 	for (int i = 1; i < 4; i++) {
-		if (slot + i > 5) {
+		if (slot + i > 6) {
 			break;
 		}
 		check_slot = current_row[slot + i];
@@ -150,7 +172,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 	//South West
 	for (int i = 1; i < 6; i++) {//longest diagonal straight in connect 4 is 6 spaces so 5 discluding the player slot
 		if (piecePosition.x - i < 0 || slot - i < 0) {
-			up_slope_count = i - 1;
+			up_slope_count += i - 1;
 			break;
 		}
 		current_row = board[piecePosition.x - i];
@@ -189,7 +211,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 	//South East
 	for (int i = 1; i < 6; i++) {//longest diagonal straight in connect 4 is 6 spaces so 5 discluding the player slot
 		if (piecePosition.x - i < 0 || slot + i > 6) {
-			down_slope_count = i - 1;
+			down_slope_count += i - 1;
 			break;
 		}
 		current_row = board[piecePosition.x - i];
