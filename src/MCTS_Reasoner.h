@@ -14,7 +14,7 @@ private:
 
 	//Might need stored? might not?
 	std::vector <int> AInodeVisits;
-	std::vector <int> AInodeWins;
+	std::vector <float> AInodeWins;
 	std::vector <int> AInodeActions;
 
 	//for reference

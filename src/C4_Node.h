@@ -5,7 +5,7 @@
 
 class C4_Node {
     private:
-    int wins;
+    float wins; //half win for a draw
     int visits;
     bool isEndState;
     int activePlayer;
@@ -27,7 +27,7 @@ class C4_Node {
 
     bool getIsEndState() { return isEndState; }
     std::vector<C4_Node*> getBranches() { return branches; }
-    int getWins() { return wins; }
+    float getWins() { return wins; }
     int getVisits() { return visits; }
     int getActivePlayer() { return activePlayer; }
     void setParent(C4_Node* newParent) { parent = newParent; }
@@ -36,8 +36,8 @@ class C4_Node {
 
     // MCTS steps
     C4_Node* Select();
-    C4_Node* Expand();
-    void Simulate(int playerTurn, std::mt19937& mt);
+    C4_Node* Expand(std::mt19937& mt);
+    void Simulate(std::mt19937& mt);
     void Backpropagate(int reward);
 
     // tree functions

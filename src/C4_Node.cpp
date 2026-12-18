@@ -13,7 +13,7 @@ C4_Node::C4_Node()
 {
 	isEndState = false;
 	parent = nullptr;
-	wins = 0;
+	wins = 0.f;
 	visits = 0;
 	activePlayer = 0;
 	simulationWinner = 0;
@@ -49,14 +49,14 @@ C4_Node* C4_Node::Select()
 		return this;
 	}
 
-	constexpr float explorationParameter = 1;
+	constexpr float explorationParameter = 1.4;
 	std::pair<float, int> highestUCT = {-std::numeric_limits<float>::infinity(), 0};//UCT value, Branch Index
 
 	for (int i = 0; i < branches.size(); i++) {
 		if (branches[i]->visits == 0) {//a branch with 0 visits is said to have infinite UCT
 			return branches[i]->Select();
 		}
-		float UCT = float(branches[i]->getWins()) / float(branches[i]->getVisits()) + (explorationParameter * sqrt(log(float(getVisits()) / float(branches[i]->getVisits()))));
+		float UCT = float(branches[i]->getWins()) / float(branches[i]->getVisits()) + (explorationParameter * sqrt(log(float(getVisits())) / float(branches[i]->getVisits())));
 		if (UCT > highestUCT.first)
 			highestUCT = {UCT, i};
 	}
@@ -67,18 +67,19 @@ C4_Node* C4_Node::Select()
 * Expand  - will perform the Expansion step of the MCTS algorithm
 * will add a new node by randomly selecting from all possible moves
 */
-C4_Node* C4_Node::Expand()
+C4_Node* C4_Node::Expand(std::mt19937& mt)
 {
 
 	if (isEndState)
 	{
 		//std::cout << "Cannont expand - leaf " << std::endl;
-		return NULL; // if this is game end state, we cannot expand
+		return this; // if this is game end state, we cannot expand
 	}
 	else
 	{
 		// pick a random move from, the unexplored ones
-		int randomMove = rand() % availableMoves.size();
+		std::uniform_int_distribution<int> dist{0, int(availableMoves.size() - 1)};
+		int randomMove = dist(mt);
 		int move = availableMoves[randomMove];
 
 		// delete the selected move from vector
@@ -97,10 +98,16 @@ C4_Node* C4_Node::Expand()
 		std::memcpy(newWorldState.gameBoard, this->worldState.gameBoard, sizeof(newWorldState.gameBoard));//would it kill c++ to let me assign an array to another array? could it not just do this under the hood? a bit of syntactic sugar?
 		GameState::GameAction newAction{move, nextTurn};
 
-		// apply the move to the board and set the child's state
 		newWorldState.SetAndApplyAction(newAction);
-		childNode->setGameState(newWorldState);
+		bool win = newWorldState.SimulationWinCheck(newWorldState.gameBoard,newAction.slot);
 
+		childNode->setGameState(newWorldState);
+		if (win) {
+			childNode->isEndState = true;
+			childNode->availableMoves.clear();
+			childNode->simulationWinner = nextTurn;
+		}
+		
 		// add the newly created node as a child of current node		
 		branches.push_back(childNode);
 
@@ -108,15 +115,17 @@ C4_Node* C4_Node::Expand()
 		return childNode;
 	}
 }
-#/*
+/*
 * Simulate  - will perform the Simulate step of the MCTS algorithm
 * will play random moves until a end state is found, and set the simulationWinner
 */
-void C4_Node::Simulate(int startingTurn, std::mt19937& mt)
+void C4_Node::Simulate(std::mt19937& mt)
 {
+	if (isEndState)
+		return;
 	GameState stateCopy = getGameState();
-	setActivePlayer(startingTurn);
 	int currentWinner = 0;
+	int hypotheticalActivePlayer = getOppositeMove(activePlayer);
 
 	while (currentWinner == 0) {
 		std::vector<int> hypotheticalMoves = stateCopy.GetPossibleMoves();
@@ -129,22 +138,21 @@ void C4_Node::Simulate(int startingTurn, std::mt19937& mt)
 			int randomMove = dist(mt);
 			GameState::GameAction courseOfAction;
 			courseOfAction.slot = hypotheticalMoves[randomMove];
-			courseOfAction.playerToMove = activePlayer;
+			courseOfAction.playerToMove = hypotheticalActivePlayer;
 
 			hypotheticalMoves.clear();
-
-			currentWinner = stateCopy.SimulationWinCheck(stateCopy.gameBoard, courseOfAction.slot);
+			stateCopy.SetAndApplyAction(courseOfAction);//Should only be done after checking for a win, as checking a win already assumes a coin is being inserted. 
+			currentWinner = stateCopy.SimulationWinCheck(stateCopy.gameBoard, courseOfAction.slot); //1 for AI 2 for Player - WRONG SYSTEM
 			if (currentWinner != 0) {
-				simulationWinner = currentWinner;
-				stateCopy.SetAndApplyAction(courseOfAction);//Should only be done after checking for a win, as checking a win already assumes a coin is being inserted. 
+				simulationWinner = (courseOfAction.slot == 1) ? currentWinner * 1 : currentWinner * -2;//translate from old system of 0: no win 1 = win and AI = P1 player = P2 to new system -1 = loss 0 = draw 1 = win
+				
 				return;
 			}
 			else
 				stateCopy.SetAndApplyAction(courseOfAction);
-				activePlayer = getOppositeMove(activePlayer);
+				hypotheticalActivePlayer = getOppositeMove(hypotheticalActivePlayer);
 		}
 	}
-
 }
 
 
@@ -155,21 +163,7 @@ void C4_Node::Simulate(int startingTurn, std::mt19937& mt)
 
 void C4_Node::CalcResult()
 {
-
-	int aiMarker = 1;
-
-	if (simulationWinner == aiMarker)
-	{
-		Backpropagate(1);
-	}
-	else if (simulationWinner == 0)
-	{
-		Backpropagate(0);
-	}
-	else
-	{
-		Backpropagate(-1);
-	}
+	Backpropagate(simulationWinner);
 }
 
 
@@ -182,20 +176,15 @@ void C4_Node::CalcResult()
 void C4_Node::Backpropagate(int result)
 {
 	visits++;
-	if (result == 1 || 0)
-		wins++;
+	if (result == activePlayer)
+		wins += 1.f;
+	else if (result == 0)
+		wins += 0.5f;
 	if (parent)
 		parent->Backpropagate(result);
 
 
 }
-
-
-
-
-// status tracking and updates
-
-
 
 /**
 *  setGameState will set the game state for the node, as well as calling generatePossibleMoves to update status
@@ -220,13 +209,7 @@ void C4_Node::generatePossibleMoves()
 	if (availableMoves.size() == 0)
 		isEndState = true;
 
-	//if (worldState.CheckWin() != int::NONE)
-	//	isEndState = true;
 }
-
-
-
-
 
 /*
 * FindHighestRankingChild will determine which of this node's children has the highest metric
@@ -238,32 +221,51 @@ C4_Node* C4_Node::FindHighestRankingChild()
 	if (branches.size() == 0)
 		return NULL;
 
-	float maxWins = 0;
-	int maxIndex = 0;
 
-	for (int i = 0; i < branches.size(); i++)
-	{
+	//Option to sort by win rate
+	// float maxWins = 0;
+	// int maxIndex = 0;
 
-		float nodeWinRate = ((float)branches[i]->getWins()) / branches[i]->getVisits();
+	// for (int i = 0; i < branches.size(); i++)
+	// {
 
-		if (nodeWinRate > maxWins)
-		{
-			maxIndex = i;
-			maxWins = nodeWinRate;
+	// 	float nodeWinRate = ((float)branches[i]->getWins()) / branches[i]->getVisits();
+
+	// 	if (nodeWinRate > maxWins)
+	// 	{
+	// 		maxIndex = i;
+	// 		maxWins = nodeWinRate;
+	// 	}
+		
+	// }
+	int mostVisits = 0;
+	int topIndex = 0;
+
+	for (int i = 0; i < branches.size(); i++) {
+		int childVisits = branches[i]->getVisits();
+		if (childVisits > mostVisits) {
+			mostVisits = childVisits;
+			topIndex = i;
 		}
 	}
-
-	return branches[maxIndex];
+	return branches[topIndex];
 }
 
-#/*
+/*
 * resetNode will return the node to its default values
 */
 
 void C4_Node::resetNode()
 {
+	for (auto branch : branches)
+	{
+		delete branch;
+	}
 	branches.clear();
-	wins = 0;
+	wins = 0.f;
 	visits = 0;
 	availableMoves.clear();
+	isEndState = false;
+	simulationWinner = 0;
+	generatePossibleMoves();
 }

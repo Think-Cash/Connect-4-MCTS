@@ -8,7 +8,7 @@ GameState::GameState()
 void GameState::SetAndApplyAction(GameAction newAction)
 {
 	gameAction = newAction;
-	for (int i = 5; i >= 0; i--) {
+	for (int i = 0; i <= 5; i++) {
 		if (gameBoard[i][newAction.slot] == 0) {
 			gameBoard[i][newAction.slot] = newAction.playerToMove;
 			return;
@@ -25,7 +25,7 @@ std::vector<int> GameState::GetPossibleMoves()
 {
 	std::vector<int> possibleMoves;
 	for (int i = 6; i >= 0; i--) {
-		if (gameBoard[0][i] == 0)
+		if (gameBoard[5][i] == 0)
 			possibleMoves.push_back(i);
 	}
 	return possibleMoves;
@@ -51,8 +51,8 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 			break;
 		}
 		else  if (i == 0){
-			godot::print_line("ERROR no free space found in GD::Example::WinCheck for slot " + godot::String::num_int64(slot));
-			return -10;
+			//godot::print_line("ERROR no free space found in GD::Example::WinCheck for slot " + godot::String::num_int64(slot));
+			return 0;
 		}
 	}
 	//Check if horizontal win
@@ -61,6 +61,7 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 	int right_matches = 0;
 	for (int i = 1; i < 4; i++) {
 		if (slot + i > 6) {
+			right_matches = i - 1;
 			break;
 		}
 		check_slot = current_row[slot + i];
@@ -74,6 +75,7 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 	}
 	for (int i = 1; i < 4; i++) {
 		if (slot - i < 0) {
+			left_matches = i - 1;
 			break;
 		}
 		check_slot = current_row[slot - i];
@@ -85,7 +87,7 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 			return true;
 		}
 	}
-	if (left_matches + right_matches >= 4) {
+	if (left_matches + right_matches >= 3) {
 		return true;
 	}
 	
@@ -139,7 +141,7 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 			return true;
 		}
 	}
-	if (up_slope_count >= 4) {
+	if (up_slope_count >= 3) {
 		return true;
 	}
 
@@ -177,7 +179,7 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 			return true;
 		}
 	}
-	if (down_slope_count >= 4) {
+	if (down_slope_count >= 3) {
 		return true;
 	}
 	return 0;//if you get this far there's no more hope for the win

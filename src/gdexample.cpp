@@ -105,6 +105,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 	int right_matches = 0;
 	for (int i = 1; i < 4; i++) {
 		if (slot + i > 6) {
+			right_matches = i - 1;
 			break;
 		}
 		check_slot = current_row[slot + i];
@@ -129,7 +130,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 			return true;
 		}
 	}
-	if (left_matches + right_matches >= 4) {
+	if (left_matches + right_matches >= 3) {
 		print_line("Middle piece in a horizontal line");
 		return true;
 	}
@@ -185,7 +186,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 			return true;
 		}
 	}
-	if (up_slope_count >= 4) {
+	if (up_slope_count >= 3) {
 		print_line("Upwards slope diagonal win");
 		return true;
 	}
@@ -224,7 +225,7 @@ bool GDExample::WinCheck(Array board, int slot) {//check if a winning move was m
 			return true;
 		}
 	}
-	if (down_slope_count >= 4) {
+	if (down_slope_count >= 3) {
 		print_line("Downwards slope diagonal win");
 		return true;
 	}

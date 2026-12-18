@@ -18,7 +18,7 @@ int MCTS_Reasoner::Think()
 	rootNode = new C4_Node();
 
 	//set the active player and the current main game state
-	rootNode->setActivePlayer(gameState.gameAction.playerToMove); 
+	rootNode->setActivePlayer(2);//player starts 
 	rootNode->setGameState(gameState);
 
 
@@ -35,13 +35,13 @@ int MCTS_Reasoner::Think()
 		C4_Node* selectedNode = rootNode->Select();
 
 		// Expand - expand the tree from this node
-		C4_Node* expandedNode = selectedNode->Expand();
+		C4_Node* expandedNode = selectedNode->Expand(mt);
 
 		// expandedNode will be NULL if it's a leaf node and simulation is not possible
 		if (!expandedNode == NULL)
 		{
 			// Simulate - Simulate to an end point, starting with aiMarker turn. 	
-			expandedNode->Simulate(aiMarker, mt);
+			expandedNode->Simulate(mt);
 
 			// CalcResult will trigger the back propagation of the result to the root node
 			expandedNode->CalcResult();
@@ -68,7 +68,7 @@ int MCTS_Reasoner::Think()
 	std::vector<int>   availableMoves = gameState.GetPossibleMoves();
 
 	std::vector <int> nodeVisits;
-	std::vector <int> nodeWins;
+	std::vector <float> nodeWins;
 	std::vector <int> nodeActions;
 
 	for (int i = 0; i < rootNode->getBranches().size(); i++)
