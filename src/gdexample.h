@@ -9,10 +9,7 @@ namespace godot {
 		GDCLASS(GDExample, Sprite2D)
 	
 	private:
-		double time_passed;
-		double speed;
 		bool randomMoves;
-		Vector2 position = Vector2(500.f, 0.f);
 		struct int2 {
 			int x;
 			int y;
@@ -26,13 +23,10 @@ namespace godot {
 		GDExample();
 		~GDExample();
 
-		void _process(double delta) override;
-		void set_speed(const double p_speed);
 		int AIMove(Array board);
 		bool WinCheck(Array board, int slot);
 		bool get_random_bool() const;
 		void set_random_bool(const bool p_random_bool);
-		double get_speed() const;
 	};
 
 } // namespace godot

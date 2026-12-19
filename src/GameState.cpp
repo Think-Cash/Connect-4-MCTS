@@ -1,5 +1,4 @@
 #include "GameState.h"
-#include <godot_cpp/core/print_string.hpp>
 GameState::GameState()
 {
 	std::memset(gameBoard, 0, sizeof(gameBoard));//fill board with 0 for no space taken up
@@ -14,13 +13,8 @@ void GameState::SetAndApplyAction(GameAction newAction)
 			return;
 		}
 	}
-	godot::print_line("ERROR - invalid action applied GameState.cpp SetAndApplyAction()");
 }
 	
-
-/**
-* setAndApplyAction will return all possible moves from the stored board state
-*/
 std::vector<int> GameState::GetPossibleMoves()
 {
 	std::vector<int> possibleMoves;
@@ -51,7 +45,6 @@ int GameState::SimulationWinCheck(const int board[6][7], int slot) {//check if a
 			break;
 		}
 		else  if (i == 0){
-			//godot::print_line("ERROR no free space found in GD::Example::WinCheck for slot " + godot::String::num_int64(slot));
 			return 0;
 		}
 	}

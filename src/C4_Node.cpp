@@ -8,7 +8,6 @@ int getOppositeMove(int currentMove) {
 	else if (currentMove == 2) return 1;
 	else return 0;
 }
-
 C4_Node::C4_Node()
 {
 	isEndState = false;
@@ -31,10 +30,6 @@ C4_Node::~C4_Node()
 	branches.clear();
 	availableMoves.clear();
 }
-/*
-* Select - will perform the Select step of the MCTS algorithm
-*  will select down a path according to the selection policy until leaf is found
-*/
 C4_Node* C4_Node::Select()
 {
 	if (availableMoves.size() > 0)
@@ -45,7 +40,7 @@ C4_Node* C4_Node::Select()
 
 	if (isEndState )
 	{
-		// leaf node, return and will be handled by Reasoner
+		//Game is over and selection does not need to continue
 		return this;
 	}
 
@@ -63,21 +58,15 @@ C4_Node* C4_Node::Select()
 
 	return branches[highestUCT.second]->Select();
 }
-/*
-* Expand  - will perform the Expansion step of the MCTS algorithm
-* will add a new node by randomly selecting from all possible moves
-*/
+
 C4_Node* C4_Node::Expand(std::mt19937& mt)
 {
 
 	if (isEndState)
 	{
-		//std::cout << "Cannont expand - leaf " << std::endl;
-		return this; // if this is game end state, we cannot expand
+		return this;//Game is over and expansion does not need to continue
 	}
-	else
-	{
-		// pick a random move from, the unexplored ones
+		// pick a random move from the unexplored ones
 		std::uniform_int_distribution<int> dist{0, int(availableMoves.size() - 1)};
 		int randomMove = dist(mt);
 		int move = availableMoves[randomMove];
@@ -111,14 +100,9 @@ C4_Node* C4_Node::Expand(std::mt19937& mt)
 		// add the newly created node as a child of current node		
 		branches.push_back(childNode);
 
-		// reutrn node, for simulation
 		return childNode;
-	}
 }
-/*
-* Simulate  - will perform the Simulate step of the MCTS algorithm
-* will play random moves until a end state is found, and set the simulationWinner
-*/
+
 void C4_Node::Simulate(std::mt19937& mt)
 {
 	if (isEndState)
@@ -141,11 +125,10 @@ void C4_Node::Simulate(std::mt19937& mt)
 			courseOfAction.playerToMove = hypotheticalActivePlayer;
 
 			hypotheticalMoves.clear();
-			stateCopy.SetAndApplyAction(courseOfAction);//Should only be done after checking for a win, as checking a win already assumes a coin is being inserted. 
-			currentWinner = stateCopy.SimulationWinCheck(stateCopy.gameBoard, courseOfAction.slot); //1 for AI 2 for Player - WRONG SYSTEM
+			stateCopy.SetAndApplyAction(courseOfAction);
+			currentWinner = stateCopy.SimulationWinCheck(stateCopy.gameBoard, courseOfAction.slot); 
 			if (currentWinner != 0) {
 				simulationWinner = (courseOfAction.slot == 1) ? currentWinner * 1 : currentWinner * -2;//translate from old system of 0: no win 1 = win and AI = P1 player = P2 to new system -1 = loss 0 = draw 1 = win
-				
 				return;
 			}
 			else
@@ -154,8 +137,6 @@ void C4_Node::Simulate(std::mt19937& mt)
 		}
 	}
 }
-
-
 
 /*
 * CalcResult will determing if the AI won or lost, and trigger the back propagation
@@ -166,13 +147,6 @@ void C4_Node::CalcResult()
 	Backpropagate(simulationWinner);
 }
 
-
-
-/*
-* Backpropagate  - will perform the Backpropagate step of the MCTS algorithm
-* the result will be returned back up the tree branches to the root node
-*/
-
 void C4_Node::Backpropagate(int result)
 {
 	visits++;
@@ -182,13 +156,7 @@ void C4_Node::Backpropagate(int result)
 		wins += 0.5f;
 	if (parent)
 		parent->Backpropagate(result);
-
-
 }
-
-/**
-*  setGameState will set the game state for the node, as well as calling generatePossibleMoves to update status
-*/
 
 void C4_Node::setGameState(GameState newWorldState)
 {
@@ -196,11 +164,6 @@ void C4_Node::setGameState(GameState newWorldState)
 	generatePossibleMoves();
 }
 
-
-/**
-*  generatePossibleMoves will calculate the possible moves from this node and set the isEndState variable appropriately
-*  should only be called once when node's game state is defined
-*/
 void C4_Node::generatePossibleMoves()
 {
 
@@ -210,10 +173,6 @@ void C4_Node::generatePossibleMoves()
 		isEndState = true;
 
 }
-
-/*
-* FindHighestRankingChild will determine which of this node's children has the highest metric
-*/
 
 C4_Node* C4_Node::FindHighestRankingChild()
 {
@@ -250,10 +209,6 @@ C4_Node* C4_Node::FindHighestRankingChild()
 	}
 	return branches[topIndex];
 }
-
-/*
-* resetNode will return the node to its default values
-*/
 
 void C4_Node::resetNode()
 {

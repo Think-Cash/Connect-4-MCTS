@@ -21,7 +21,6 @@ class C4_Node {
     C4_Node();
     ~C4_Node();
 
-    //gets and sets
     void setGameState(GameState newState);
     GameState getGameState() { return worldState; }
 
@@ -38,13 +37,12 @@ class C4_Node {
     C4_Node* Select();
     C4_Node* Expand(std::mt19937& mt);
     void Simulate(std::mt19937& mt);
-    void Backpropagate(int reward);
+    void Backpropagate(int results);
 
     // tree functions
     C4_Node* FindHighestRankingChild();
     void resetNode();
     void CalcResult();
 
-    //status
     std::vector<int> availableMoves; // unexplored branches
 };

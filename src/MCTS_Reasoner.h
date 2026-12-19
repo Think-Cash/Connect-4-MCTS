@@ -12,11 +12,6 @@ private:
 	GameState gameState;
 	int selectedOption = 0;
 
-	//Might need stored? might not?
-	std::vector <int> AInodeVisits;
-	std::vector <float> AInodeWins;
-	std::vector <int> AInodeActions;
-
 	//for reference
 	const int aiMarker = 1;
 	const int playerMarker = 2;
