@@ -7,10 +7,13 @@ class MCTS_Reasoner {
 private:
 	C4_Node* rootNode;
  
+	//All default values should be overridden by the Init function
 	int maxRuns = 10000;
+	float expParameter = 1.4f;
+	bool UCTByWinRate = false;
 	int personalID = -1;
+
 	GameState gameState;
-	int selectedOption = 0;
 
 	//for reference
 	const int aiMarker = 1;
@@ -18,7 +21,7 @@ private:
 
 public:
 	int Think();
-	bool Init(int id);
+	bool Init(int id, int maxRuns, float expParameter, bool UCTByWinRate);
 	void ApplyAction(int slot, int player);//middle man between main class and game state
 };
 

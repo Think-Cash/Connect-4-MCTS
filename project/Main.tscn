@@ -120,5 +120,7 @@ one_shot = true
 
 [node name="GDExample" type="GDExample" parent="." unique_id=1341398734]
 randomMoves = false
+"Exploration Parameter" = 1.4
+"Max Runs" = 100
 position = Vector2(500, 0)
 texture = ExtResource("3_r0du0")

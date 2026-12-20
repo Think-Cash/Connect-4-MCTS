@@ -34,13 +34,13 @@ class C4_Node {
 
 
     // MCTS steps
-    C4_Node* Select();
+    C4_Node* Select(float explorationParameter);
     C4_Node* Expand(std::mt19937& mt);
     void Simulate(std::mt19937& mt);
     void Backpropagate(int results);
 
     // tree functions
-    C4_Node* FindHighestRankingChild();
+    C4_Node* FindHighestRankingChild(bool UCTByWinRate);
     void resetNode();
     void CalcResult();
 

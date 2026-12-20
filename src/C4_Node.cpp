@@ -30,7 +30,7 @@ C4_Node::~C4_Node()
 	branches.clear();
 	availableMoves.clear();
 }
-C4_Node* C4_Node::Select()
+C4_Node* C4_Node::Select(float explorationParameter)
 {
 	if (availableMoves.size() > 0)
 	{
@@ -44,19 +44,18 @@ C4_Node* C4_Node::Select()
 		return this;
 	}
 
-	constexpr float explorationParameter = 1.4;
 	std::pair<float, int> highestUCT = {-std::numeric_limits<float>::infinity(), 0};//UCT value, Branch Index
 
 	for (int i = 0; i < branches.size(); i++) {
 		if (branches[i]->visits == 0) {//a branch with 0 visits is said to have infinite UCT
-			return branches[i]->Select();
+			return branches[i]->Select(explorationParameter);
 		}
 		float UCT = float(branches[i]->getWins()) / float(branches[i]->getVisits()) + (explorationParameter * sqrt(log(float(getVisits())) / float(branches[i]->getVisits())));
 		if (UCT > highestUCT.first)
 			highestUCT = {UCT, i};
 	}
 
-	return branches[highestUCT.second]->Select();
+	return branches[highestUCT.second]->Select(explorationParameter);
 }
 
 C4_Node* C4_Node::Expand(std::mt19937& mt)
@@ -174,7 +173,7 @@ void C4_Node::generatePossibleMoves()
 
 }
 
-C4_Node* C4_Node::FindHighestRankingChild()
+C4_Node* C4_Node::FindHighestRankingChild(bool UCTByWinRate)
 {
 
 	if (branches.size() == 0)
@@ -182,21 +181,25 @@ C4_Node* C4_Node::FindHighestRankingChild()
 
 
 	//Option to sort by win rate
-	// float maxWins = 0;
-	// int maxIndex = 0;
+	if (UCTByWinRate) {
+		float maxWins = 0;
+		int maxIndex = 0;
 
-	// for (int i = 0; i < branches.size(); i++)
-	// {
+		for (int i = 0; i < branches.size(); i++)
+		{
+			float nodeWinRate = ((float)branches[i]->getWins()) / branches[i]->getVisits();
 
-	// 	float nodeWinRate = ((float)branches[i]->getWins()) / branches[i]->getVisits();
-
-	// 	if (nodeWinRate > maxWins)
-	// 	{
-	// 		maxIndex = i;
-	// 		maxWins = nodeWinRate;
-	// 	}
+			if (nodeWinRate > maxWins)
+			{
+				maxIndex = i;
+				maxWins = nodeWinRate;
+			}
 		
-	// }
+		}
+		return branches[maxIndex];
+	}
+
+	
 	int mostVisits = 0;
 	int topIndex = 0;
 
@@ -208,6 +211,7 @@ C4_Node* C4_Node::FindHighestRankingChild()
 		}
 	}
 	return branches[topIndex];
+	
 }
 
 void C4_Node::resetNode()

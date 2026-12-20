@@ -5,21 +5,36 @@ using namespace godot;
 
 void GDExample::_bind_methods() {
 
+	//functions
 	ClassDB::bind_method(D_METHOD("AIMove", "board"), &GDExample::AIMove);
 	ClassDB::bind_method(D_METHOD("WinCheck", "board", "slot"), &GDExample::WinCheck);
+
+	//properties
 	ClassDB::bind_method(D_METHOD("set_random_bool", "p_random_bool"), &GDExample::set_random_bool);
 	ClassDB::bind_method(D_METHOD("get_random_bool"), &GDExample::get_random_bool);
 
+	ClassDB::bind_method(D_METHOD("set_UCT_type", "p_UCT_type"), &GDExample::set_UCT_type);
+	ClassDB::bind_method(D_METHOD("get_UCT_type"), &GDExample::get_UCT_type);
+
+	ClassDB::bind_method(D_METHOD("set_exploration_parameter", "p_exploration_parameter"), &GDExample::set_exploration_parameter);
+	ClassDB::bind_method(D_METHOD("get_exploration_parameter"), &GDExample::get_exploration_parameter);
+
+	ClassDB::bind_method(D_METHOD("set_max_runs", "p_max_runs"), &GDExample::set_max_runs);
+	ClassDB::bind_method(D_METHOD("get_max_runs"), &GDExample::get_max_runs);
+
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "randomMoves"), "set_random_bool", "get_random_bool");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "UCTByWinRate"), "set_UCT_type", "get_UCT_type");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "Exploration Parameter"), "set_exploration_parameter", "get_exploration_parameter");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "Max Runs"), "set_max_runs", "get_max_runs");
 }
 
 GDExample::GDExample() {
-	reasoner.Init(1);
+	
 }
 
 GDExample::~GDExample() {
 }
-
+//godot getters and setters used by the engine
 void GDExample::set_random_bool(const bool p_random_bool) {
 	randomMoves = p_random_bool;
 }
@@ -28,7 +43,35 @@ bool GDExample::get_random_bool() const {
 	return randomMoves;
 }
 
+void GDExample::set_UCT_type(const bool p_UCT_type) {
+	UCTByWinRate = p_UCT_type;
+}
+
+bool GDExample::get_UCT_type() const {
+	return UCTByWinRate ;
+}
+
+void GDExample::set_exploration_parameter(const float p_exploration_parameter) {
+	expParameter = p_exploration_parameter;
+}
+
+float GDExample::get_exploration_parameter() const {
+	return expParameter;
+}
+
+void GDExample::set_max_runs(const int p_max_runs) {
+	maxRuns = p_max_runs;
+}
+
+int GDExample::get_max_runs() const {
+	return maxRuns;
+}
+
 int GDExample::AIMove(Array board) {
+	if (!reasonerInitiated) {
+		reasoner.Init(1, maxRuns, expParameter, UCTByWinRate);
+		reasonerInitiated = false;
+	}
 	int slot = 0;
 	if (randomMoves) {
 	std::random_device rand;
